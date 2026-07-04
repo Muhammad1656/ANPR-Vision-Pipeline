@@ -1,0 +1,52 @@
+# ============================================================================
+# ANPR Pipeline -- Python dependencies
+# Verified by installing and running the full test suite against these
+# exact versions (Python 3.12, Ubuntu, CPU-only).
+# ============================================================================
+
+# --- Core Computer Vision / Vehicle Detection ---
+ultralytics>=8.4.0           # YOLOv8n vehicle detection engine   (tested: 8.4.86)
+opencv-python>=4.9.0         # frame I/O, drawing, classical-CV plate localization (tested: 4.13.0)
+# ^ Use opencv-python-headless instead on GUI-less servers (--no-display mode)
+
+# --- OCR ---
+easyocr>=1.7.2               # deep-learning plate text recognition (tested: 1.7.2)
+
+# --- Data Logging (core) ---
+pandas>=2.0.0                # traffic_log.csv writing              (tested: 3.0.2)
+
+# ============================================================================
+# EXTENSION DEPENDENCIES
+# Install these for the optional features below:
+# ============================================================================
+
+# --- Feature 5: SQLite Database (database.py) ---
+# sqlite3 is bundled with Python -- no extra install needed
+
+# --- Feature 4: Email Alerts (alerts.py) ---
+# smtplib is bundled with Python -- no extra install needed
+# Optional: SMS via Twilio
+twilio>=8.0.0                # SMS alerts  (optional -- comment out if not using SMS)
+
+# --- Feature 13: FastAPI REST Server (api_server.py) ---
+fastapi>=0.100.0             # REST API framework              (tested: 0.139.0)
+uvicorn>=0.22.0              # ASGI server for FastAPI         (tested: 0.50.0)
+python-multipart>=0.0.6     # required for FastAPI file uploads
+
+# --- Feature 14: Streamlit Dashboard (streamlit_app.py) ---
+streamlit>=1.25.0            # interactive web dashboard       (tested: 1.58.0)
+plotly>=5.15.0               # interactive charts in dashboard (tested: 6.8.0)
+
+# --- Feature 11: Docker (Dockerfile + docker-compose.yml) ---
+# No Python packages needed -- Docker is installed system-wide, not via pip
+# Install Docker: https://docs.docker.com/get-docker/
+
+# ============================================================================
+# NOTE on torch / torchvision (EasyOCR + Ultralytics both depend on these):
+# Install CPU-only build FIRST to avoid a multi-GB CUDA download:
+#
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+#
+# See README > Getting Started for the full install sequence.
+# ============================================================================

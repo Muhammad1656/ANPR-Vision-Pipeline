@@ -1,0 +1,109 @@
+# ============================================================================
+# docker-compose.yml
+# ============================================================================
+# Starts three services with one command:
+#
+#   docker-compose up
+#
+# Services:
+#   anpr      → runs the video pipeline (headless)
+#   api       → FastAPI REST server  → http://localhost:8000
+#   dashboard → Streamlit dashboard  → http://localhost:8501
+#
+# Stop everything:
+#   docker-compose down
+#
+# Rebuild after code changes:
+#   docker-compose up --build
+# ============================================================================
+
+version: "3.9"
+
+# ---- Shared volume: all services read/write the same output folder --------
+volumes:
+  anpr_data:       # traffic_log.csv, plate crops, annotated video
+  anpr_db:         # SQLite database file
+
+services:
+
+  # ── 1. ANPR Pipeline ────────────────────────────────────────────────────
+  anpr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anpr_pipeline
+    volumes:
+      - ./videos:/data/input          # put your video files here
+      - anpr_data:/data/output        # shared output
+      - anpr_db:/data/db              # shared database
+    environment:
+      - PYTHONUNBUFFERED=1
+      - VIDEO_FILE=${VIDEO_FILE:-test_video.mp4}
+      - DB_PATH=/data/db/anpr_traffic.db
+      # Email alert env vars (optional -- set in .env file)
+      - ALERT_EMAIL=${ALERT_EMAIL:-}
+      - ALERT_PASSWORD=${ALERT_PASSWORD:-}
+      - ALERT_RECIPIENT=${ALERT_RECIPIENT:-}
+    command: >
+      python main.py
+        --video    /data/input/${VIDEO_FILE:-test_video.mp4}
+        --csv-out  /data/output/traffic_log.csv
+        --no-display
+        --save-video
+    restart: "no"
+    # Run pipeline first; API + dashboard wait for it to write initial data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import cv2"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── 2. FastAPI REST Server ───────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anpr_api
+    volumes:
+      - anpr_data:/data/output
+      - anpr_db:/data/db
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - CSV_PATH=/data/output/traffic_log.csv
+      - DB_PATH=/data/db/anpr_traffic.db
+    command: >
+      python api_server.py
+        --host 0.0.0.0
+        --port 8000
+    depends_on:
+      - anpr
+    restart: unless-stopped
+
+  # ── 3. Streamlit Dashboard ───────────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anpr_dashboard
+    volumes:
+      - anpr_data:/data/output
+      - anpr_db:/data/db
+    ports:
+      - "8501:8501"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - CSV_PATH=/data/output/traffic_log.csv
+      - DB_PATH=/data/db/anpr_traffic.db
+      - ALERT_EMAIL=${ALERT_EMAIL:-}
+      - ALERT_PASSWORD=${ALERT_PASSWORD:-}
+      - ALERT_RECIPIENT=${ALERT_RECIPIENT:-}
+    command: >
+      streamlit run streamlit_app.py
+        --server.port 8501
+        --server.address 0.0.0.0
+        --server.headless true
+    depends_on:
+      - anpr
+    restart: unless-stopped

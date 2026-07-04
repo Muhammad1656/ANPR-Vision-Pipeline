@@ -1,0 +1,26 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env.example/
+
+# --- Project runtime artifacts (regenerated on every run) ---
+output/
+traffic_log.csv
+*.mp4
+
+# --- Model weights (auto-downloaded by ultralytics / easyocr on first run) ---
+*.pt
+*.onnx
+.EasyOCR/
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Ultralytics local settings ---
+*.yaml.bak
